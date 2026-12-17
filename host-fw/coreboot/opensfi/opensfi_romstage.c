@@ -8,8 +8,6 @@
 #include <timer.h>
 
 #include <opensfi/OpenSfi.h>
-#include <QemuQ35Val.h>
-#include <UpciStaticBlob_qemu_q35_baseline.h>
 #include "opensfi_cb.h"
 
 #define OPENSFI_CB_TL_MIN_SIZE          16384U
@@ -48,9 +46,6 @@ void opensfi_romstage_init(void)
 	uint32_t idx;
 	uint32_t iter;
 	uint64_t us;
-
-	QemuQ35ValSetStaticFallback(gUpciStaticBlob_qemu_q35_baseline,
-				    UPCI_STATIC_BLOB_QEMU_Q35_BASELINE_SIZE);
 
 	manifest = GetSiliconStageManifest();
 	if (manifest == NULL) {
@@ -114,9 +109,7 @@ void opensfi_romstage_init(void)
 		const SFI_STAGE_ENTRY *stage;
 
 		stage = &manifest->Stages[idx];
-		if (stage->StageID != SFI_STAGE_MEM_INIT &&
-		    stage->StageID != SFI_STAGE_SI_RECONFIG &&
-		    stage->StageID != SFI_STAGE_POST_PCI_INIT)
+		if (!opensfi_stage_in_romstage(stage->StageID))
 			continue;
 
 		iter = 0U;

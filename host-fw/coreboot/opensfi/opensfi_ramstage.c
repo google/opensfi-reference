@@ -13,7 +13,6 @@
 
 #include <opensfi/OpenSfi.h>
 #include <opensfi/OpenSfiSmbiosAcpi.h>
-#include <QemuQ35Val.h>
 
 static const char *cb_tag_ns(uint32_t tag_id)
 {
@@ -190,6 +189,26 @@ static void cb_crosscheck_pcie(const XFERLIST_HEADER *tl)
 	       verified, mismatch, skipped);
 }
 
+static const XFERLIST_HEADER *opensfi_cb_transfer_list(void)
+{
+	const struct cbmem_entry *entry = cbmem_entry_find(CBMEM_ID_OPENSFI_TL);
+	const XFERLIST_HEADER *tl;
+	uint64_t size;
+
+	if (entry == NULL) {
+		printk(BIOS_WARNING, "[openSFI-CB-RAM] CBMEM_ID_OPENSFI_TL not found\n");
+		return NULL;
+	}
+
+	tl = cbmem_entry_start(entry);
+	size = cbmem_entry_size(entry);
+	if (size > UINT32_MAX || XferListValidate(tl, (uint32_t)size) != SFI_SUCCESS) {
+		printk(BIOS_ERR, "[openSFI-CB-RAM] Transfer List @ %p failed validation\n", tl);
+		return NULL;
+	}
+	return tl;
+}
+
 static void opensfi_cb_ramstage_audit(void *unused)
 {
 	const XFERLIST_HEADER *tl;
@@ -202,16 +221,9 @@ static void opensfi_cb_ramstage_audit(void *unused)
 
 	(void)unused;
 
-	tl = cbmem_find(CBMEM_ID_OPENSFI_TL);
-	if (tl == NULL) {
-		printk(BIOS_WARNING, "[openSFI-CB-RAM] CBMEM_ID_OPENSFI_TL not found\n");
+	tl = opensfi_cb_transfer_list();
+	if (tl == NULL)
 		return;
-	}
-
-	if (XferListValidate(tl, tl->TotalSize) != SFI_SUCCESS) {
-		printk(BIOS_ERR, "[openSFI-CB-RAM] Transfer List @ %p failed validation\n", tl);
-		return;
-	}
 
 	manifest = GetSiliconStageManifest();
 	printk(BIOS_INFO, "\n==================== [openSFI-CB-RAM] TRANSFER LIST AUDIT ====================\n");
@@ -436,8 +448,8 @@ int opensfi_cb_write_smbios(struct device *dev, int *handle, unsigned long *curr
 	total_len = 0;
 	rec_idx = 0U;
 
-	tl = cbmem_find(CBMEM_ID_OPENSFI_TL);
-	if (tl == NULL || XferListValidate(tl, tl->TotalSize) != SFI_SUCCESS)
+	tl = opensfi_cb_transfer_list();
+	if (tl == NULL)
 		return 0;
 
 	if (XferListIterInit(tl, &iter) != SFI_SUCCESS)
@@ -540,8 +552,8 @@ unsigned long opensfi_cb_write_acpi_tables(const struct device *dev,
 
 	(void)dev;
 
-	tl = cbmem_find(CBMEM_ID_OPENSFI_TL);
-	if (tl == NULL || XferListValidate(tl, tl->TotalSize) != SFI_SUCCESS)
+	tl = opensfi_cb_transfer_list();
+	if (tl == NULL)
 		return current;
 
 	if (XferListIterInit(tl, &iter) != SFI_SUCCESS)

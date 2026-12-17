@@ -110,20 +110,32 @@ index 1ff4c04d..c7a416cf 100644
 +#endif
  };
 diff --git a/src/mainboard/emulation/qemu-q35/romstage.c b/src/mainboard/emulation/qemu-q35/romstage.c
-index fe5f7f92..acb948df 100644
+index fe5f7f92..d0693193 100644
 --- a/src/mainboard/emulation/qemu-q35/romstage.c
 +++ b/src/mainboard/emulation/qemu-q35/romstage.c
-@@ -6,6 +6,7 @@
+@@ -5,7 +5,17 @@
+ #include <southbridge/intel/i82801ix/i82801ix.h>
  #include <device/pci_ops.h>
  
++#include <QemuQ35Val.h>
++#include <UpciStaticBlob_qemu_q35_baseline.h>
  #include "q35.h"
 +#include "opensfi_cb/opensfi_cb.h"
++
++bool opensfi_stage_in_romstage(uint32_t stage_id)
++{
++	return stage_id == SFI_STAGE_MEM_INIT ||
++	       stage_id == SFI_STAGE_SI_RECONFIG ||
++	       stage_id == SFI_STAGE_POST_PCI_INIT;
++}
  
  void mainboard_romstage_entry(void)
  {
-@@ -30,4 +31,5 @@ void mainboard_romstage_entry(void)
+@@ -30,4 +40,7 @@ void mainboard_romstage_entry(void)
  	}
  
  	cbmem_recovery(false);
++	QemuQ35ValSetStaticFallback(gUpciStaticBlob_qemu_q35_baseline,
++				    UPCI_STATIC_BLOB_QEMU_Q35_BASELINE_SIZE);
 +	opensfi_romstage_init();
  }
