@@ -13,7 +13,6 @@
 
 #include <opensfi/OpenSfi.h>
 #include <opensfi/OpenSfiSmbiosAcpi.h>
-#include <QemuQ35Val.h>
 
 static const char *cb_tag_ns(uint32_t tag_id)
 {
